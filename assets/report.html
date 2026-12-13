@@ -191,7 +191,7 @@
         <li>每天聊了多少，一格一天</li>
         <li>谁更常先开口，谁回得更快</li>
         <li>从早安到晚安的作息曲线</li>
-        <li>宝宝、宝贝这些称呼的变化</li>
+        <li>称呼的变化，看叫法怎么变熟</li>
       </ul>
     </div>
     <section class="import-card" aria-labelledby="importTitle">
@@ -287,15 +287,14 @@ var $=function(id){return document.getElementById(id)};
 var currentMessages=[], currentMeta={title:"我们的聊天记录",names:{}};
 var TYPE_LABELS={text:"文字",image:"图片",voice:"语音",video:"视频",sticker:"表情包",file:"文件",link:"链接",call:"通话",location:"位置",money:"红包 / 转账",system:"系统消息",other:"其他"};
 var TYPE_CODES={"1":"text","3":"image","34":"voice","43":"video","47":"sticker","48":"location","49":"link","50":"call","10000":"system","10002":"system"};
-var TERM_LIST=["宝宝","宝贝","老婆","老公","亲爱的","乖乖","笨蛋","傻瓜","小可爱","安安","哥哥","姐姐","学长","学妹","宝"];
+var TERM_LIST=[]; /* 在此填入要统计的称呼，例如 ["昵称"]，留空则不显示称呼变化 */
 var TERM_COLORS=["#a95f6e","#587b96","#c49a58","#7d9b76","#8a6fa8"];
 var TOPICS=[
  ["吃饭",["吃","饭","饿","奶茶","火锅","外卖","好吃","喝"]],
  ["睡觉休息",["睡","晚安","困","醒","早安","午休","熬夜"]],
  ["学习工作",["学习","考试","作业","上课","工作","上班","加班","面试","简历"]],
  ["游戏",["游戏","打瓦","无畏契约","上分","排位","开黑"," Minecraft","我的世界"]],
- ["见面出行",["见面","回来","去找你","车票","高铁","飞机","出去玩","约会"]],
- ["想念",["想你","想念"," miss","抱抱","亲亲","爱你"]],
+ ["见面出行",["见面","回来","去找你","车票","高铁","飞机","出去玩"]],
  ["身体状态",["累","疼","生病","感冒","头痛","肚子","不舒服","医院"]],
  ["情绪",["开心","难过","生气","委屈","哭","笑死","哈哈","烦"]],
  ["钱",["钱","买","价格","便宜","贵","工资","红包","转账"]]
@@ -518,7 +517,7 @@ function computeStats(messages){
   var chars={};chars[A]=0;chars[B]=0;
   var starts={};starts[A]=0;starts[B]=0;
   var replies={};replies[A]=[];replies[B]=[];
-  var callSeconds=0,hasCall=false,goodnight=0,love=0,miss=0,laugh=0,sorry=0,thanks=0,questions=0,emoji=0,night=0;
+  var callSeconds=0,hasCall=false,goodnight=0,laugh=0,sorry=0,thanks=0,questions=0,emoji=0,night=0;
   var longest=null;
   var termMonthCounts={};
   TERM_LIST.forEach(function(term){termMonthCounts[term]={}});
@@ -539,8 +538,6 @@ function computeStats(messages){
       if(c.indexOf(term)>=0)termMonthCounts[term][mk]=(termMonthCounts[term][mk]||0)+1;
     });
     if(c.indexOf("晚安")>=0)goodnight++;
-    if(c.indexOf("爱你")>=0)love++;
-    if(c.indexOf("想你")>=0)miss++;
     if(c.indexOf("哈哈")>=0)laugh++;
     if(c.indexOf("对不起")>=0||c.indexOf("抱歉")>=0)sorry++;
     if(c.indexOf("谢谢")>=0)thanks++;
@@ -595,7 +592,7 @@ function computeStats(messages){
     hours:hours,weekdays:weekdays,chars:chars,starts:starts,replies:replies,
     first:first,last:last,spanDays:spanDays,activeDays:byDay.size,bestStreak:bestStreak,
     bestStart:bestStart,bestEnd:bestEnd,busiest:busiest,callSeconds:callSeconds,hasCall:hasCall,
-    goodnight:goodnight,love:love,miss:miss,laugh:laugh,sorry:sorry,thanks:thanks,
+    goodnight:goodnight,laugh:laugh,sorry:sorry,thanks:thanks,
     questions:questions,emoji:emoji,night:night,longest:longest,topics:topics,
     termSeries:termSeries,words:countWords(messages)
   };
@@ -617,10 +614,6 @@ function buildMoments(messages,s){
   add(firstMsg.time,"第一条消息",displayName(firstMsg.sender)+"：「"+truncate(firstMsg.content,60)+"」");
   var firstGoodnight=messages.find(function(m){return m.content.indexOf("晚安")>=0});
   if(firstGoodnight)add(firstGoodnight.time,"第一次说晚安",displayName(firstGoodnight.sender)+"：「"+truncate(firstGoodnight.content,60)+"」");
-  var firstLove=messages.find(function(m){return m.content.indexOf("爱你")>=0});
-  if(firstLove)add(firstLove.time,"第一次说爱你",displayName(firstLove.sender)+"：「"+truncate(firstLove.content,60)+"」");
-  var firstMiss=messages.find(function(m){return m.content.indexOf("想你")>=0});
-  if(firstMiss)add(firstMiss.time,"第一次说想你",displayName(firstMiss.sender)+"：「"+truncate(firstMiss.content,60)+"」");
   [1000,10000,50000,100000,200000].forEach(function(n){
     if(messages.length>=n)add(messages[n-1].time,"第 "+fmt(n)+" 条消息","聊到这里，已经是很长的一段日子了。");
   });
@@ -662,7 +655,7 @@ function render(messages){
     ["最高频的词","<b>"+esc(topWord)+"</b>",s.words[0]?("出现于 "+fmt(s.words[0].count)+" 条消息"):""],
     ["聊得最多的话题","<b>"+esc(topTopic)+"</b>",s.topics[0]?(fmt(s.topics[0].count)+" 条相关消息"):""],
     ["最活跃的时段","<b>"+peakHour+":00 – "+((peakHour+1)%24)+":00</b>",fmt(s.hours[peakHour])+" 条消息"],
-    ["说了多少次晚安","<b>"+fmt(s.goodnight)+" 次</b>","爱你 "+fmt(s.love)+" 次 · 想你 "+fmt(s.miss)+" 次"],
+    ["说了多少次晚安","<b>"+fmt(s.goodnight)+" 次</b>","哈哈 "+fmt(s.laugh)+" 次"],
     ["聊得最热闹的一天","<b>"+fmt(s.busiest?s.busiest.count:0)+" 条</b>",s.busiest?s.busiest.date:""],
     ["一周节奏",'<div class="mini-bars">'+s.weekdays.map(function(v){var max=Math.max.apply(null,s.weekdays);return'<i style="height:'+Math.max(8,v/max*100)+'%" title="'+fmt(v)+'"></i>'}).join("")+"</div>","周一到周日"],
     ["通话时长","<b>"+(s.hasCall&&s.callSeconds?durationText(s.callSeconds):"—")+"</b>",s.hasCall?"来自通话记录":"记录里没有通话时长"]
@@ -753,7 +746,7 @@ function render(messages){
   $("topicBars").innerHTML=barRows(s.topics.slice(0,8),0,"");
   $("habitBars").innerHTML=barRows([
     {name:"哈哈",count:s.laugh},{name:"提问",count:s.questions},{name:"谢谢",count:s.thanks},
-    {name:"对不起",count:s.sorry},{name:"表情符号",count:s.emoji},{name:"想你",count:s.miss},{name:"爱你",count:s.love}
+    {name:"对不起",count:s.sorry},{name:"表情符号",count:s.emoji}
   ].filter(function(i){return i.count>0}).sort(function(a,b){return b.count-a.count}),0,"blue");
 
   if(s.termSeries.length&&s.months.length){
@@ -781,7 +774,7 @@ function render(messages){
       return'<span><i class="dot" style="background:'+TERM_COLORS[i%TERM_COLORS.length]+'"></i>'+esc(t.term)+" · 共 "+fmt(t.total)+" 条</span>";
     }).join("");
   }else{
-    $("termChart").innerHTML='<div class="empty">记录里没有出现宝宝、宝贝这类称呼，或出现次数太少。</div>';
+    $("termChart").innerHTML='<div class="empty">记录里没有出现这类称呼，或出现次数太少。</div>';
     $("termLegend").innerHTML="";
   }
 
