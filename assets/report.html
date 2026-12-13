@@ -285,6 +285,7 @@
 "use strict";
 var $=function(id){return document.getElementById(id)};
 var currentMessages=[], currentMeta={title:"我们的聊天记录",names:{}};
+var currentStats=null, currentMoments=[], currentTotal=0;
 var TYPE_LABELS={text:"文字",image:"图片",voice:"语音",video:"视频",sticker:"表情包",file:"文件",link:"链接",call:"通话",location:"位置",money:"红包 / 转账",system:"系统消息",other:"其他"};
 var TYPE_CODES={"1":"text","3":"image","34":"voice","43":"video","47":"sticker","48":"location","49":"link","50":"call","10000":"system","10002":"system"};
 var TERM_LIST=["宝宝","宝贝","老婆","老公","亲爱的","乖乖","笨蛋","傻瓜","小可爱","安安","哥哥","姐姐","学长","学妹","宝"];
@@ -600,6 +601,37 @@ function computeStats(messages){
     termSeries:termSeries,words:countWords(messages)
   };
 }
+function serializeStats(s){
+  var replyMedian={};
+  Object.keys(s.replies||{}).forEach(function(k){replyMedian[k]=median(s.replies[k])});
+  return{
+    A:s.A,B:s.B,senders:s.senders,
+    senderCounts:Array.from(s.senderCounts.entries()),
+    byDay:Array.from(s.byDay.entries()),
+    months:s.months,types:Array.from(s.types.entries()),
+    hours:s.hours,weekdays:s.weekdays,chars:s.chars,starts:s.starts,
+    replyMedian:replyMedian,
+    first:s.first.getTime(),last:s.last.getTime(),spanDays:s.spanDays,
+    activeDays:s.activeDays,bestStreak:s.bestStreak,bestStart:s.bestStart,bestEnd:s.bestEnd,
+    busiest:s.busiest,callSeconds:s.callSeconds,hasCall:s.hasCall,
+    goodnight:s.goodnight,love:s.love,miss:s.miss,laugh:s.laugh,sorry:s.sorry,thanks:s.thanks,
+    questions:s.questions,emoji:s.emoji,night:s.night,
+    longest:s.longest?{sender:s.longest.sender,time:s.longest.time,length:s.longest.content.length}:null,
+    topics:s.topics,termSeries:s.termSeries,words:s.words
+  };
+}
+function rehydrateStats(o){
+  o.senderCounts=new Map(o.senderCounts);
+  o.byDay=new Map(o.byDay);
+  o.types=new Map(o.types);
+  o.first=new Date(o.first);o.last=new Date(o.last);
+  o.replies={};
+  return o;
+}
+function replyMedianOf(s,who){
+  if(s.replyMedian&&s.replyMedian[who]!=null)return s.replyMedian[who];
+  return median((s.replies&&s.replies[who])||[]);
+}
 function displayName(original){return currentMeta.names[original]||original}
 function barRows(items,total,colorClass){
   if(!items.length)return'<div class="empty">这部分没有足够的数据。</div>';
@@ -638,10 +670,11 @@ function buildMoments(messages,s){
     var key=m.title+m.time;if(seen.has(key))return false;seen.add(key);return true;
   }).slice(0,18);
 }
-function render(messages){
-  currentMessages=messages;
-  var s=computeStats(messages);
-  var total=messages.length;
+function render(messages,pre){
+  currentMessages=messages||[];
+  var s=pre?pre.stats:computeStats(messages);
+  var total=pre?pre.total:messages.length;
+  currentStats=s;currentTotal=total;
   var nameA=displayName(s.A),nameB=displayName(s.B);
   if(!$("nameAInput").value)$("nameAInput").value=nameA;
   if(!$("nameBInput").value)$("nameBInput").value=nameB;
@@ -687,7 +720,7 @@ function render(messages){
   $("donutTotal").textContent=fmt(pairTotal);
   function personRow(name,original,count,color){
     var avgChars=count?Math.round((s.chars[original]||0)/count):0;
-    return'<div class="person-row"><div class="top"><b><i class="dot" style="background:'+color+'"></i>'+esc(name)+'</b><span>'+fmt(count)+" 条 · "+(count/pairTotal*100).toFixed(1)+'%</span></div><p>平均每条 '+avgChars+" 个字符 · 先开口 "+fmt(s.starts[original]||0)+" 次 · 回复中位时间 "+durationText(median(s.replies[original]||[]))+"</p></div>";
+    return'<div class="person-row"><div class="top"><b><i class="dot" style="background:'+color+'"></i>'+esc(name)+'</b><span>'+fmt(count)+" 条 · "+(count/pairTotal*100).toFixed(1)+'%</span></div><p>平均每条 '+avgChars+" 个字符 · 先开口 "+fmt(s.starts[original]||0)+" 次 · 回复中位时间 "+durationText(replyMedianOf(s,original))+"</p></div>";
   }
   $("personRows").innerHTML=personRow(nameA,s.A,countA,"var(--pink)")+personRow(nameB,s.B,countB,"var(--blue)")+
     (s.senders.length>2?'<p class="hint" style="margin:10px 0 0">记录里共有 '+s.senders.length+" 位发送者，这里对比消息最多的两位。</p>":"");
@@ -734,9 +767,9 @@ function render(messages){
 
   var interaction=[
     ["先开口",esc(nameA)+" "+fmt(s.starts[s.A]),esc(nameB)+" "+fmt(s.starts[s.B])],
-    ["回复速度（中位）",esc(nameA)+" "+durationText(median(s.replies[s.A])),esc(nameB)+" "+durationText(median(s.replies[s.B]))],
+    ["回复速度（中位）",esc(nameA)+" "+durationText(replyMedianOf(s,s.A)),esc(nameB)+" "+durationText(replyMedianOf(s,s.B))],
     ["平均每条长度",esc(nameA)+" "+(countA?Math.round(s.chars[s.A]/countA):0)+" 字",esc(nameB)+" "+(countB?Math.round(s.chars[s.B]/countB):0)+" 字"],
-    ["最长一条",s.longest?fmt(s.longest.content.length)+" 字":"—",s.longest?esc(displayName(s.longest.sender))+" · "+fmtDate(new Date(s.longest.time)):""]
+    ["最长一条",s.longest?fmt(s.longest.length||s.longest.content.length)+" 字":"—",s.longest?esc(displayName(s.longest.sender))+" · "+fmtDate(new Date(s.longest.time)):""]
   ];
   $("interactionGrid").innerHTML=interaction.map(function(k){return'<div class="kpi"><small>'+k[0]+"</small><b style=\"font-size:21px\">"+k[1]+"</b><span>"+k[2]+"</span></div>"}).join("");
 
@@ -785,7 +818,8 @@ function render(messages){
     $("termLegend").innerHTML="";
   }
 
-  var moments=buildMoments(messages,s);
+  var moments=pre?pre.moments:buildMoments(messages,s);
+  currentMoments=moments;
   $("timeline").innerHTML=moments.map(function(m){
     return"<li><time>"+fmtDateTime(new Date(m.time))+"</time><h4>"+esc(m.title)+"</h4><p>"+esc(m.desc)+"</p></li>";
   }).join("");
@@ -821,13 +855,14 @@ dz.addEventListener("drop",function(e){handleFile(e.dataTransfer.files[0])});
 $("parsePasteBtn").addEventListener("click",function(){handleText($("pasteBox").value,"粘贴的文本")});
 $("clearPasteBtn").addEventListener("click",function(){$("pasteBox").value="";setStatus("",false)});
 $("applyNamesBtn").addEventListener("click",function(){
-  if(!currentMessages.length)return;
-  var s=computeStats(currentMessages);
+  if(!currentMessages.length&&!currentStats)return;
+  var s=currentStats||computeStats(currentMessages);
   currentMeta.title=$("titleInput").value.trim()||"我们的聊天记录";
   currentMeta.names={};
   if($("nameAInput").value.trim())currentMeta.names[s.A]=$("nameAInput").value.trim();
   if($("nameBInput").value.trim())currentMeta.names[s.B]=$("nameBInput").value.trim();
-  render(currentMessages);
+  if(currentMessages.length)render(currentMessages);
+  else render([],{stats:currentStats,moments:currentMoments,total:currentTotal});
 });
 $("resetBtn").addEventListener("click",function(){
   document.documentElement.classList.remove("exported");
@@ -836,7 +871,7 @@ $("resetBtn").addEventListener("click",function(){
   document.getElementById("importPanel").scrollIntoView({behavior:"smooth",block:"start"});
 });
 $("downloadBtn").addEventListener("click",function(){
-  if(!currentMessages.length)return;
+  if(!currentStats)return;
   var clone=document.documentElement.cloneNode(true);
   clone.classList.add("exported");
   var paste=clone.querySelector("#pasteBox");if(paste)paste.textContent="";
@@ -844,7 +879,7 @@ $("downloadBtn").addEventListener("click",function(){
   var title=clone.querySelector("#titleInput");if(title)title.setAttribute("value",currentMeta.title||"我们的聊天记录");
   var na=clone.querySelector("#nameAInput");if(na)na.setAttribute("value",$("nameAInput").value);
   var nb=clone.querySelector("#nameBInput");if(nb)nb.setAttribute("value",$("nameBInput").value);
-  var data=JSON.stringify({messages:currentMessages,meta:currentMeta}).replace(/</g,"\\u003c");
+  var data=JSON.stringify({stats:serializeStats(currentStats),moments:currentMoments,total:currentTotal,meta:currentMeta}).replace(/</g,"\\u003c");
   var scripts=clone.querySelectorAll("script");
   var embed=document.createElement("script");
   embed.textContent="window.__CHAT_REPORT_DATA__="+data+";";
@@ -858,7 +893,13 @@ $("downloadBtn").addEventListener("click",function(){
   document.body.appendChild(a);a.click();a.remove();
   setTimeout(function(){URL.revokeObjectURL(url)},4000);
 });
-if(window.__CHAT_REPORT_DATA__&&window.__CHAT_REPORT_DATA__.messages){
+if(window.__CHAT_REPORT_DATA__&&window.__CHAT_REPORT_DATA__.stats){
+  currentMeta=window.__CHAT_REPORT_DATA__.meta||currentMeta;
+  $("nameAInput").value="";$("nameBInput").value="";
+  render([],{stats:rehydrateStats(window.__CHAT_REPORT_DATA__.stats),
+    moments:window.__CHAT_REPORT_DATA__.moments||[],
+    total:window.__CHAT_REPORT_DATA__.total||0});
+}else if(window.__CHAT_REPORT_DATA__&&window.__CHAT_REPORT_DATA__.messages){
   currentMeta=window.__CHAT_REPORT_DATA__.meta||currentMeta;
   var embedded=window.__CHAT_REPORT_DATA__.messages.map(function(m){
     return{time:m.time,sender:m.sender,content:m.content,type:m.type,duration:m.duration};
