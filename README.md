@@ -5,9 +5,29 @@
 
 **全程本地处理。** 导出、统计、报告生成都在你自己的电脑上完成，不上传任何服务器，断网也能用。
 
-这是一个 Agent Skill：把这个仓库给你的 AI 助手（Muse、Codex、Cursor 等支持 Skill 的工具），
-对它说"帮我把和女朋友的聊天记录可视化"，它会按 [SKILL.md](SKILL.md) 的流程带你走完。
-不用 AI 也行，下面有手动版。
+这是一个 Agent Skill，也可以不用 AI 手动完成。两种用法，任选其一：
+
+## 快速开始
+
+### 用法一：交给 AI 助手（推荐）
+
+支持 Skill 的 AI 工具（Claude Code、Codex、Cursor 等）都能装：
+
+1. 下载本仓库：点页面上方绿色 **Code** 按钮 → **Download ZIP**，解压；
+   或者用 git：`git clone https://github.com/1126lizt/wechat-memory.git`
+2. 把解压出的 `wechat-memory` 整个文件夹放进你 AI 工具的 skills 目录：
+   - Claude Code：`~/.claude/skills/`
+   - Codex：`~/.codex/skills/`
+   - 其他工具：看该工具的 Skill 文档，原理相同
+3. 对 AI 说一句话：**"帮我把和女朋友的聊天记录可视化"**
+   它会读取 [SKILL.md](SKILL.md)，一步步带你迁移记录、导出、统计、生成报告。
+
+### 用法二：手动完成（不用 AI）
+
+1. 同上下载并解压本仓库。
+2. 按下面「手动版三步」把聊天记录导出成 JSON 文件。
+3. 用浏览器打开 `assets/report.html`，把导出文件拖进去，报告立刻生成；
+   可以改标题和名字，点「下载 HTML 文件」存成离线文件。
 
 ## 效果包含什么
 
