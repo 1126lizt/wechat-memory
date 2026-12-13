@@ -15,7 +15,7 @@ from collections import Counter, defaultdict
 from datetime import datetime, timedelta
 from pathlib import Path
 
-NICKNAMES = []  # 在此填入要统计的称呼，例如 ["昵称"]，留空则不统计称呼变化
+NICKNAMES = ["宝宝", "宝贝", "老婆", "老公", "亲爱的", "学长", "学妹", "媳妇", "对象"]
 STOP = set("的了是我你他她它我们你们他们这那有没不也都就还很到在和与及或但如果因为所以然后"
            "一个什么怎么为什么可以没有就是这样那样知道觉得真的现在时候今天明天昨天啊呀呢吧吗"
            "嗯哦哈嘿喂啦嘛么之于被把让给对从向往上下里外中前后左右大小多少好坏对错行不行"
