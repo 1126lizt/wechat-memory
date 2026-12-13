@@ -1,0 +1,9 @@
+# 聊天记录导出文件与统计结果，永远不要提交
+*.json
+!package.json
+metrics.json
+exports/
+*.db
+*.sqlite
+__pycache__/
+.DS_Store
